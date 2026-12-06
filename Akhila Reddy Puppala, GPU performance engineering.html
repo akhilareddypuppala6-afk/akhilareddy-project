@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akhila Reddy Puppala, GPU performance engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--ink:#101828;--acc:#2457d6;--mut:#55607a;--line:#d5dbe6;--surf:#ffffff;--warn:#9a5b00;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1320;--ink:#e8edf7;--acc:#8fb0ff;--mut:#9aa6c0;--line:#25304a;--surf:#141c2e;--warn:#f0b85a}}
+:root[data-theme="dark"]{--bg:#0d1320;--ink:#e8edf7;--acc:#8fb0ff;--mut:#9aa6c0;--line:#25304a;--surf:#141c2e;--warn:#f0b85a}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.65 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:58rem;margin:0 auto;padding:0 1.5rem}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,"Segoe UI",sans-serif;line-height:1.1;margin:0}
+a{color:var(--acc);text-underline-offset:.2em}
+a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+header{padding:3.5rem 0 1rem}
+h1{font-size:clamp(2.4rem,7vw,4.4rem);font-weight:700;letter-spacing:-.025em}
+.lede{font-size:clamp(1.15rem,2.4vw,1.45rem);max-width:36rem;margin:1.1rem 0 0;color:var(--mut);line-height:1.45}
+nav{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1.5rem;font-weight:600}
+nav a{text-decoration:none;border-bottom:2px solid var(--line)}
+nav a:hover{border-color:var(--acc)}
+.panel{margin-top:2rem;background:var(--surf);border:1px solid var(--line);border-radius:1.1rem;padding:1.25rem 1.25rem 1rem}
+.panel svg{width:100%;height:auto;display:block}
+.axis{stroke:var(--mut);stroke-width:1.5;fill:none}
+.roof{stroke:var(--acc);stroke-width:4;fill:none;stroke-linejoin:round}
+.guide{stroke:var(--line);stroke-width:2;stroke-dasharray:5 5}
+.dot{fill:var(--acc);stroke:var(--surf);stroke-width:3}
+.t{fill:var(--mut);font:600 13px "Source Sans 3",system-ui,sans-serif}
+.verdict{margin:.5rem 0 .25rem;font-weight:600;font-size:1.1rem}
+.panel input{width:100%;accent-color:var(--acc);margin:.25rem 0 .25rem}
+.cap{color:var(--mut);font-size:.95rem;margin:.25rem 0 0}
+section{padding:3.25rem 0 0}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);margin-bottom:1.25rem}
+h3{font-size:1.3rem;font-weight:700}
+p{margin:0 0 .9rem;max-width:42rem}
+.note{border-left:4px solid var(--warn);padding:.1rem 0 .1rem 1rem;color:var(--mut);margin:0 0 2rem;max-width:42rem}
+.proj{padding:1.25rem 0;border-top:1px solid var(--line)}
+.proj p{margin:.35rem 0 0}
+.status{font-weight:600;color:var(--warn)}
+.row{display:grid;grid-template-columns:11rem 1fr;gap:1.25rem;padding:1.1rem 0;border-top:1px solid var(--line)}
+.row b{font-weight:600}.when{color:var(--mut);font-size:.95rem}
+.row h3{font-size:1.15rem}.row p{margin:.2rem 0 0}
+footer{padding:3.5rem 0 3rem}
+footer a{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(1.3rem,4vw,2rem);font-weight:700}
+footer p{margin:.6rem 0 0;color:var(--mut)}
+@media(max-width:40rem){.row{grid-template-columns:1fr;gap:.25rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Akhila Reddy Puppala</h1>
+<p class="lede">I measure first. I am learning to make LLM inference faster, and I show the work as I go.</p>
+<nav><a href="#projects">Projects</a><a href="#built">Built so far</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav>
+<div class="panel">
+<svg viewBox="0 0 600 290" role="img" aria-label="Roofline chart: performance rises with arithmetic intensity until it reaches the compute limit">
+<path class="axis" d="M40 20V260H580"/>
+<path class="roof" d="M40 260L360 70H570"/>
+<line class="guide" id="g" x1="300" y1="260" x2="300" y2="100"/>
+<circle class="dot" id="d" cx="300" cy="100" r="9"/>
+<text class="t" x="310" y="283" text-anchor="middle">Arithmetic intensity: work done per byte moved</text>
+<text class="t" transform="translate(16 140) rotate(-90)" text-anchor="middle">Performance</text>
+<text class="t" x="570" y="58" text-anchor="end">Compute limit</text>
+<text class="t" x="120" y="196" transform="rotate(-30 120 196)">Memory bandwidth limit</text>
+</svg>
+<p class="verdict" id="v" aria-live="polite"></p>
+<input type="range" min="0" max="100" value="45" id="r" aria-label="Arithmetic intensity of the kernel">
+<p class="cap">Drag the slider to change how much work a kernel does per byte it loads. Whether it is memory-bound or compute-bound decides what is worth changing, which is why I profile before I form an opinion.</p>
+</div>
+</header>
+
+<section id="about">
+<h2>About</h2>
+<p>I hold an MSc in Data Science and Analytics from Maynooth University (2.1) and a BSc in Computer Science. I am early in my career. I am aiming at GPU performance work on LLM inference: goodput under a latency target, engine patches and kernels. I use Claude and GitHub Copilot every day and check what they write.</p>
+</section>
+
+<section id="projects">
+<h2>Projects I am building</h2>
+<p class="note">None of these has results yet. I will add links, numbers and write-ups here only once each one is published, including the parts that did not work.</p>
+
+<article class="proj">
+<h3>Goodput benchmark of vLLM and SGLang</h3>
+<p class="status">Planned</p>
+<p><b>Question:</b> how many requests per GPU finish inside a latency target as context length and concurrency grow?</p>
+<p><b>Method:</b> replay long-context, high-concurrency traffic, change one variable per run (batching limits, prefix caching, KV cache size, tensor-parallel layout, quantisation) and check output correctness before trusting any timing.</p>
+<p><b>Pass bar:</b> set before each run and published next to the result.</p>
+</article>
+
+<article class="proj">
+<h3>Upstream fix to an inference engine</h3>
+<p class="status">Planned</p>
+<p>Find a small reported defect in vLLM or SGLang, reproduce it, read the source to find the mechanism, fix it with a test and open a pull request, then write a post-mortem covering the symptom, the cause and the fix.</p>
+</article>
+
+<article class="proj">
+<h3>Profiled kernel for a memory-bound decode operation</h3>
+<p class="status">Planned</p>
+<p>Write and improve the kernel step by step in Triton or CUDA, profile each version with Nsight, check it against PyTorch and report honestly where it loses to the baseline.</p>
+</article>
+
+<article class="proj">
+<h3>KV cache and quantisation study for long contexts</h3>
+<p class="status">Planned</p>
+<p>Measure how context length affects KV cache memory, out-of-memory limits and throughput, and compare full-precision and quantised models on speed and accuracy, with the accuracy bar set first.</p>
+</article>
+</section>
+
+<section id="built">
+<h2>Built so far</h2>
+<div class="row"><div class="when">2025 to 2026</div><div><h3>Folklore-Landscape Explorer, MSc dissertation</h3><p>A modular end-to-end pipeline that extracts and geolocates place references in folklore texts using named entity recognition, topic modelling and sentence embeddings, with an interactive map. I evaluated its design choices and limits in a formal viva.</p></div></div>
+<div class="row"><div class="when">2025 to 2026</div><div><h3>NextGen Career AI, full-stack platform</h3><p>A team-of-two platform with a protected REST API (nine endpoints, JWT authentication), containerised with Docker and Nginx. I used Claude and GitHub Copilot, then reviewed the code and fixed an asynchronous bug and missing error handling.</p></div></div>
+<div class="row"><div class="when">January to August 2025</div><div><h3>Technical Associate, Genpact</h3><p>Developed RESTful APIs for data exchange between frontend and backend systems, took part in code reviews and worked with cross-functional teams.</p></div></div>
+<div class="row"><div class="when">2020 to 2026</div><div><h3>Education</h3><p>MSc Data Science and Analytics, Maynooth University (2.1). BSc Computer Science, Mohan Babu University (CGPA 8.8, Merit).</p></div></div>
+</section>
+
+<section id="skills">
+<h2>Skills</h2>
+<div class="row"><b>Working with now</b><div>Python, C++ (reading), PyTorch, Docker, Git, REST APIs, SQL</div></div>
+<div class="row"><b>Learning in public</b><div>CUDA, Triton, Nsight profiling, vLLM, SGLang, KV cache behaviour, quantisation</div></div>
+<div class="row"><b>How I work</b><div>One variable per test, pass bar set before running, correctness checks before timings, reproducible written reports, honest results</div></div>
+</section>
+
+<footer id="contact">
+<h2>Contact</h2>
+<a href="mailto:akhilareddypuppala6@gmail.com">akhilareddypuppala6@gmail.com</a>
+<p><a href="https://www.linkedin.com/in/akhila-reddy-puppala-323967227/" rel="noopener">LinkedIn: Akhila Reddy Puppala</a></p>
+<p>Based in Dublin, Ireland. Eligible to work in Ireland.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+var r=document.getElementById('r'),d=document.getElementById('d'),g=document.getElementById('g'),v=document.getElementById('v');
+function y(x){return x<360?260-(x-40)*190/320:70}
+function set(){var x=40+r.value/100*530,py=y(x);
+d.setAttribute('cx',x);d.setAttribute('cy',py);g.setAttribute('x1',x);g.setAttribute('x2',x);g.setAttribute('y2',py);
+v.textContent=x<360?'Memory-bound: moving fewer bytes or using more bandwidth helps most.':'Compute-bound: more math throughput helps most.'}
+r.addEventListener('input',set);set();
+})();
+</script>
+</body>
+</html>
